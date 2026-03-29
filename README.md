@@ -26,6 +26,9 @@
 
 ---
 
+![Demo](public/demo.png)
+
+<!-- 
 ## 📸 Preview
 
 > 💡 **Screenshot Guide** — see [§ Screenshots & Recordings](#-screenshots--recordings) for what to capture.
@@ -34,7 +37,7 @@
 |:---:|:---:|:---:|
 | ![Dashboard](./docs/screenshots/dashboard.png) | ![City Admin](./docs/screenshots/city-admin.png) | ![Login](./docs/screenshots/login.png) |
 
-> 📹 **[Watch Demo Walkthrough](#)** ← *(add Loom / YouTube link here)*
+> 📹 **[Watch Demo Walkthrough](#)** ← *(add Loom / YouTube link here)* -->
 
 ---
 
@@ -259,7 +262,7 @@ src/
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-username/cityscope-admin.git
+git clone https://github.com/hiborn4/TravelMind_AI_Frontend.git
 cd cityscope-admin
 
 # 2. Install dependencies
@@ -492,12 +495,12 @@ This project was developed as a client engagement. All source code, design asset
 
 <div align="center">
 
-**Built with ☕ and precision by [Your Name](https://your-portfolio.com)**
+**Built with ☕ and precision by [Aryan Shirke](https://aryanshirke.me)**
 
 *Full-stack freelancer · React · Node.js · AI/ML enthusiast*
 
-[![Portfolio](https://img.shields.io/badge/Portfolio-Visit-black?style=flat-square)](https://your-portfolio.com)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0077B5?style=flat-square&logo=linkedin)](https://linkedin.com/in/yourprofile)
-[![GitHub](https://img.shields.io/badge/GitHub-Follow-181717?style=flat-square&logo=github)](https://github.com/yourusername)
+[![Portfolio](https://img.shields.io/badge/Portfolio-Visit-black?style=flat-square)](https://aryanshirke.me)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0077B5?style=flat-square&logo=linkedin)](https://linkedin.com/in/aryan-shirke)
+[![GitHub](https://img.shields.io/badge/GitHub-Follow-181717?style=flat-square&logo=github)](https://github.com/hiborn4)
 
 </div>
