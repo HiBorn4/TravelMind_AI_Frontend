@@ -1,0 +1,428 @@
+import React, { useState, useEffect } from 'react';
+import { MapPin, Star, Plus, Info, AlertCircle, CheckCircle, ChevronDown, MoreVertical, Pencil, Trash, Download } from "lucide-react";
+import { Link } from 'react-router-dom';
+import { motion } from "framer-motion";
+import DeleteModal from '../../Modals/DeleteModal';
+import UpdateHelpfulThingModal from '../../Modals/HelpfulThingModals/UpdateHelpfulThingModal';
+import Search from "../CityAdmins/assets/search.png";
+import { getHelpfulThings, deleteHelpfulThing, getCities, getCategory } from '../../../API/sAdminService';
+import DeleteHelpfullThingsModal from '../../../CityAdmin/Modals/HelpfullThingsModals/DeleteHelpfullThingsModal';
+
+function HelpfulThings() {
+    const [helpfulThings, setHelpfulThings] = useState([]);
+    const [cities, setCities] = useState([]);
+    const [categories, setCategories] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    
+    const [searchTerm, setSearchTerm] = useState("");
+    const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+    const [selectedCategory, setSelectedCategory] = useState("All");
+    const [selectedCity, setSelectedCity] = useState("All Cities");
+    const [selectedCityId, setSelectedCityId] = useState(null);
+    const [isCityDropdownOpen, setIsCityDropdownOpen] = useState(false);
+    const [deleteModal, setDeleteModal] = useState(false);
+    const [updateModal, setUpdateModal] = useState(false);
+    const [openMenuIndex, setOpenMenuIndex] = useState(null);
+    const [selectedHelpfulThing, setSelectedHelpfulThing] = useState(null);
+
+    // Fetch initial data on component mount
+    useEffect(() => {
+        fetchInitialData();
+    }, []);
+
+    // Debounce search term
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearchTerm(searchTerm);
+        }, 500);
+
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
+
+    // Fetch helpful things when filters change
+    useEffect(() => {
+        fetchHelpfulThings();
+    }, [debouncedSearchTerm, selectedCityId, selectedCategory]);
+
+    const fetchInitialData = async () => {
+        try {
+            const [citiesResponse, categoriesResponse] = await Promise.all([
+                getCities(true),
+                getCategory()
+            ]);
+
+            if (citiesResponse.data.success) {
+                setCities([{ id: null, name: "All Cities" }, ...citiesResponse.data.data.cities]);
+            }
+
+            if (categoriesResponse.data.success) {
+                const helpfulThingCategories = categoriesResponse.data.data.categories
+                    .filter(cat => cat.type === 'helpful_thing')
+                    .map(cat => ({ id: cat.id, name: cat.name }));
+                setCategories([{ id: null, name: "All" }, ...helpfulThingCategories]);
+            }
+        } catch (error) {
+            console.error('Error fetching initial data:', error);
+            setError('Failed to load initial data');
+        }
+    };
+
+    const fetchHelpfulThings = async () => {
+        setLoading(true);
+        setError('');
+        
+        try {
+            const params = {};
+            if (debouncedSearchTerm) params.search = debouncedSearchTerm;
+            if (selectedCityId) params.cityId = selectedCityId;
+            if (selectedCategory !== "All") {
+                const categoryObj = categories.find(cat => cat.name === selectedCategory);
+                if (categoryObj?.id) params.categoryId = categoryObj.id;
+            }
+            params.sortBy = 'title';
+            params.sortOrder = 'ASC';
+            params.isActive = true; // Only show active helpful things
+
+            const response = await getHelpfulThings(params);
+            
+            if (response.data.success) {
+                setHelpfulThings(response.data.data.helpfulThings || []);
+            } else {
+                setError(response.data.message || 'Failed to fetch helpful things');
+            }
+        } catch (error) {
+            console.error('Error fetching helpful things:', error);
+            setError('Failed to fetch helpful things. Please try again.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSearch = (e) => {
+        setSearchTerm(e.target.value);
+    };
+
+    const handleCategoryFilter = (categoryName) => {
+        setSelectedCategory(categoryName);
+    };
+
+    const handleCityFilter = (cityName, cityId) => {
+        setSelectedCity(cityName);
+        setSelectedCityId(cityId);
+        setIsCityDropdownOpen(false);
+    };
+
+    const getStatusIcon = (status) => {
+        switch(status) {
+            case 'Critical': return <AlertCircle className="w-4 h-4" />;
+            case 'Essential': return <CheckCircle className="w-4 h-4" />;
+            case 'Important': return <Info className="w-4 h-4" />;
+            default: return <Info className="w-4 h-4" />;
+        }
+    };
+
+    const getStatusColor = (status) => {
+        switch(status) {
+            case 'Critical': return 'bg-red-100 text-red-800';
+            case 'Essential': return 'bg-orange-100 text-orange-800';
+            case 'Important': return 'bg-yellow-100 text-yellow-800';
+            case 'Helpful': return 'bg-green-100 text-green-800';
+            default: return 'bg-gray-100 text-gray-800';
+        }
+    };
+
+    const getPriorityColor = (priority) => {
+        switch(priority) {
+            case 'High': return 'text-red-600';
+            case 'Medium': return 'text-yellow-600';
+            case 'Low': return 'text-green-600';
+            default: return 'text-gray-600';
+        }
+    };
+
+    const openUpdateModal = (helpfulThing) => {
+        setSelectedHelpfulThing(helpfulThing);
+        setUpdateModal(true);
+        setOpenMenuIndex(null);
+    };
+
+    const openDeleteModal = (helpfulThing) => {
+        setSelectedHelpfulThing(helpfulThing);
+        setDeleteModal(true);
+        setOpenMenuIndex(null);
+    };
+
+    const handleDelete = async () => {
+        setDeleteModal(false);
+        fetchHelpfulThings(); // Refresh the list after deletion
+    };
+
+    const handleUpdate = () => {
+        fetchHelpfulThings(); // Refresh the list after update
+        setUpdateModal(false);
+        setSelectedHelpfulThing(null);
+    };
+
+    return (
+        <div className="bg-transparent lg:ml-[287px] min-h-screen">
+            <div className="md:px-6 md:py-4 p-4">
+                {/* Error State */}
+                {error && (
+                    <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                        <div className="flex justify-between items-center">
+                            <span>{error}</span>
+                            <button
+                                onClick={fetchHelpfulThings}
+                                className="ml-4 bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700"
+                            >
+                                Retry
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* Header with Search, Filter and CSV Download */}
+                <div className="w-full flex flex-col md:flex-row gap-3 justify-between items-center mb-6">
+                    <div className="w-full md:w-2/3">
+                        <div className="relative">
+                            <input
+                                type="text"
+                                value={searchTerm}
+                                onChange={handleSearch}
+                                className="bg-white text-black border outline-none border-[#E6E6E8] h-[50px] w-full rounded-lg pl-3 pr-11"
+                                placeholder="Search helpful information by topic or category..."
+                            />
+                            <img
+                                src={Search}
+                                alt="Search Icon"
+                                className="absolute right-3 top-1/2 transform -translate-y-1/2 w-[18px] opacity-70"
+                            />
+                        </div>
+                    </div>
+                    
+                    <div className="flex gap-3 w-full md:w-auto">
+                        {/* CSV Download Button */}
+                        <button className="bg-[#EAF892] text-black px-4 py-2 rounded-lg h-[50px] flex items-center gap-2 transition-colors whitespace-nowrap">
+                            <Download size={18} />
+                            Download CSV
+                        </button>
+                        
+                        {/* City Filter Dropdown */}
+                        <div className="relative w-full md:w-[200px]">
+                        <button
+                            onClick={() => setIsCityDropdownOpen(!isCityDropdownOpen)}
+                            className="bg-white text-black border border-[#E6E6E8] h-[50px] w-full rounded-lg pl-3 pr-10 text-left flex items-center justify-between"
+                        >
+                            <span className="text-sm">{selectedCity}</span>
+                            <ChevronDown className={`w-4 h-4 transition-transform ${isCityDropdownOpen ? 'rotate-180' : ''}`} />
+                        </button>
+                        
+                        {isCityDropdownOpen && (
+                            <div className="absolute top-12 left-0 right-0 bg-white border border-[#E6E6E8] rounded-lg shadow-lg z-10 max-h-60 overflow-y-auto">
+                                {cities.map((city) => (
+                                    <button
+                                        key={city.id || 'all'}
+                                        onClick={() => handleCityFilter(city.name, city.id)}
+                                        className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 ${
+                                            selectedCity === city.name ? 'bg-gray-100 text-[#171716] font-medium' : 'text-gray-700'
+                                        }`}
+                                    >
+                                        {city.name}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Category Filter */}
+                <div className="mb-6 flex flex-wrap gap-2">
+                    {categories.map(category => (
+                        <button
+                            key={category.id || 'all'}
+                            onClick={() => handleCategoryFilter(category.name)}
+                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                                selectedCategory === category.name
+                                    ? 'bg-[#171716] text-white'
+                                    : 'bg-white text-gray-700 hover:bg-gray-100'
+                            }`}
+                        >
+                            {category.name}
+                        </button>
+                    ))}
+                </div>
+
+                {/* Loading indicator - Skeleton Cards */}
+                {loading && (
+                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        {[...Array(6)].map((_, index) => (
+                            <div
+                                key={index}
+                                className="bg-white rounded-2xl shadow-md overflow-hidden border border-gray-200 flex flex-col animate-pulse"
+                            >
+                                {/* Top Section Skeleton (no image, just gray area with badges) */}
+                                <div className="relative h-28 bg-gray-100 flex items-start">
+                                    {/* Category Badge Skeleton */}
+                                    <div className="absolute top-3 left-3">
+                                        <div className="h-6 w-24 bg-gray-300 rounded-full"></div>
+                                    </div>
+
+                                    {/* Menu Button Skeleton */}
+                                    <div className="absolute top-3 right-3">
+                                        <div className="w-9 h-9 bg-gray-300 rounded-full"></div>
+                                    </div>
+                                </div>
+
+                                {/* Content Skeleton */}
+                                <div className="p-5 flex-1 flex flex-col">
+                                    {/* Title Skeleton */}
+                                    <div className="h-6 w-3/4 bg-gray-200 rounded mb-2"></div>
+
+                                    {/* Description Skeleton */}
+                                    <div className="h-4 w-full bg-gray-200 rounded mb-3"></div>
+
+                                    {/* Info Section Skeleton */}
+                                    <div className="mb-4 space-y-2">
+                                        {/* Location */}
+                                        <div className="flex items-center space-x-2">
+                                            <div className="w-4 h-4 bg-gray-200 rounded"></div>
+                                            <div className="h-4 w-24 bg-gray-200 rounded"></div>
+                                        </div>
+                                        {/* Address */}
+                                        <div className="h-3 w-32 bg-gray-200 rounded"></div>
+                                        {/* Contact */}
+                                        <div className="h-3 w-28 bg-gray-200 rounded"></div>
+                                    </div>
+
+                                    {/* Button Skeleton */}
+                                    <div className="h-11 w-full bg-gray-200 rounded-lg mt-auto"></div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+                {/* Helpful Things Grid */}
+                {!loading && helpfulThings.length > 0 && (
+                    <motion.div
+                        className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.5 }}
+                    >
+                        {helpfulThings.map((item, index) => (
+                        <motion.div
+                            key={item.id}
+                            className="bg-white rounded-2xl shadow-md overflow-hidden border border-gray-200 flex flex-col hover:shadow-lg transition-shadow duration-300"
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.5, delay: index * 0.1 }}
+                        >
+                            {/* Removed image: keep top area for badge and action menu */}
+                            <div className="relative h-28 bg-gray-50 flex items-start">
+                                <div className="absolute top-3 left-3">
+                                    <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                        {item.category?.name || 'Uncategorized'}
+                                    </span>
+                                </div>
+
+                                {/* Action Menu */}
+                                <div className="absolute top-3 right-3">
+                                    <button
+                                        onClick={() =>
+                                            setOpenMenuIndex(openMenuIndex === index ? null : index)
+                                        }
+                                        className="p-2 rounded-full bg-white/80 hover:bg-white cursor-pointer shadow-sm"
+                                    >
+                                        <MoreVertical className="w-5 h-5 text-gray-700" />
+                                    </button>
+
+                                    {/* Popup Menu */}
+                                    {openMenuIndex === index && (
+                                        <div className="absolute right-0 mt-2 w-38 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
+                                            <button
+                                                onClick={() => openUpdateModal(item)}
+                                                className="flex items-center gap-2 w-full px-4 py-3 cursor-pointer border-b border-gray-200 border-dashed hover:bg-gray-50"
+                                            >
+                                                <Pencil className="w-4 h-4" /> Edit
+                                            </button>
+                                            <button
+                                                onClick={() => openDeleteModal(item)}
+                                                className="flex items-center gap-2 w-full px-4 py-3 cursor-pointer hover:bg-gray-50"
+                                            >
+                                                <Trash className="w-4 h-4 text-red-500" /> Delete
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Content */}
+                            <div className="p-5 flex-1 flex flex-col">
+                                <h2 className="text-xl font-semibold text-gray-900 mb-2">
+                                    {item.title}
+                                </h2>
+                                <p className="text-sm text-gray-700 flex-1 mb-3 line-clamp-1">
+                                    {item.description}
+                                </p>
+
+                                {/* Info */}
+                                <div className="mb-4 space-y-2">
+                                    <div className="flex items-center text-gray-600 space-x-2">
+                                        <MapPin className="w-4 h-4" />
+                                        <span className="text-sm">{item.city?.name || 'Unknown City'}</span>
+                                    </div>
+                                    {item.address && (
+                                        <div className="flex items-center text-gray-600 space-x-2 text-xs">
+                                            <span>{item.address}</span>
+                                        </div>
+                                    )}
+                                    {item.contactInfo && (
+                                        <div className="text-xs text-gray-600">
+                                            Contact: <span className="font-medium">{item.contactInfo}</span>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <Link
+                                    to={`/sadmin/HelpfulThings/${item.id}`}
+                                    state={{ helpfulThing: item }}
+                                    className="w-full bg-[#171716] text-center text-white text-sm font-medium py-3 px-4 rounded-lg transition hover:bg-[#2a2a2a]"
+                                >
+                                    View Details
+                                </Link>
+                            </div>
+                        </motion.div>
+                        ))}
+                    </motion.div>
+                )}
+
+                {/* No Results */}
+                {helpfulThings.length === 0 && !loading && (
+                    <div className="text-center py-12">
+                        <p className="text-gray-500 text-lg">No helpful information found matching your search.</p>
+                    </div>
+                )}
+            </div>
+
+            <DeleteHelpfullThingsModal
+                            isOpen={deleteModal}
+                            onClose={() => setDeleteModal(false)}
+                            onDelete={handleUpdate}
+                            helpfulThing={selectedHelpfulThing}
+                            onConfirm={handleDelete}
+                        />
+
+
+            <UpdateHelpfulThingModal 
+                            isOpen={updateModal} 
+                            onClose={handleUpdate} 
+                            helpfulThing={selectedHelpfulThing}
+                        />
+        </div>
+    );
+}
+
+export default HelpfulThings;
