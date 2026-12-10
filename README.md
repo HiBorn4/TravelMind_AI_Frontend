@@ -495,11 +495,11 @@ This project was developed as a client engagement. All source code, design asset
 
 <div align="center">
 
-**Built with ☕ and precision by [Aryan Shirke](https://aryanshirke.me)**
+**Built with ☕ and precision by [HiBorn4](https://github.com/HiBorn4)**
 
 *Full-stack freelancer · React · Node.js · AI/ML enthusiast*
 
-[![Portfolio](https://img.shields.io/badge/Portfolio-Visit-black?style=flat-square)](https://aryanshirke.me)
+[![Portfolio](https://img.shields.io/badge/Portfolio-Visit-black?style=flat-square)](https://aryanshirke.com)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0077B5?style=flat-square&logo=linkedin)](https://linkedin.com/in/aryan-shirke)
 [![GitHub](https://img.shields.io/badge/GitHub-Follow-181717?style=flat-square&logo=github)](https://github.com/hiborn4)
 
